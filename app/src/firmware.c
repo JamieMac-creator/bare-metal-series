@@ -23,6 +23,8 @@ static void rcc_setup(void) {
 }
 
 static void gpio_setup(void) {
+  // Note that RCC_GPIOA is not a GPIO pin, but rather an identifier
+  // for the GPIOA peripheral. This is used to enable the clock for GPIOA
   rcc_periph_clock_enable(RCC_GPIOA);
   gpio_mode_setup(LED_PORT, GPIO_MODE_OUTPUT, GPIO_PUPD_NONE, LED_PIN);
 }
@@ -31,6 +33,12 @@ static void systick_setup(void) {
   systick_set_frequency(SYSTICK_FREQ, CPU_FREQ);
   systick_counter_enable();
   systick_interrupt_enable();
+}
+
+static void delay_cycles(uint32_t cycles) {
+  for (volatile uint32_t i = 0; i < cycles; i++) {
+    __asm__("nop");
+  }
 }
 
 int main(void) {
@@ -42,12 +50,8 @@ int main(void) {
   uint64_t start_time = get_ticks();
 
   while (1) {
-    if (get_ticks() - start_time >= 100) {
-      gpio_toggle(LED_PORT, LED_PIN);
-      start_time = get_ticks();
-    }
-
-    // Do useful work
+    gpio_toggle(LED_PORT, LED_PIN);
+    delay_cycles(1000000); // Delay for a while to make the blinking visible
   }
 
   // Never return
